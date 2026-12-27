@@ -129,10 +129,10 @@ function* lpaStar(
 
   // Simulate dynamic obstacles and replan
   const maxObstacles = 3;
-  let obstaclesPlaced = 0;
+  const obstacles: Coord[] = [];
 
   if (currentPath && currentPath.length > 2) {
-    for (let i = 1; i < currentPath.length - 1 && obstaclesPlaced < maxObstacles; i++) {
+    for (let i = 1; i < currentPath.length - 1 && obstacles.length < maxObstacles; i++) {
       if (i > currentPath.length / 2) break;
 
       const obstacle = currentPath[i];
@@ -143,7 +143,7 @@ function* lpaStar(
         type: 'wall',
         weight: 1,
       };
-      obstaclesPlaced++;
+      obstacles.push(obstacle);
 
       // Update affected vertices
       for (const nbr of getNeighbors(dynGrid, obstacle)) {
@@ -163,6 +163,19 @@ function* lpaStar(
       if (!currentPath) break;
     }
   }
+
+  // The obstacles were only a demonstration, so clear them and repair the
+  // path once more. The result is then the shortest path on the real grid.
+  for (const [r, c] of obstacles) {
+    dynGrid.cells[r][c] = { ...grid.cells[r][c] };
+  }
+  for (const obstacle of obstacles) {
+    yield* updateVertex(obstacle);
+    for (const nbr of getNeighbors(dynGrid, obstacle)) {
+      yield* updateVertex(nbr);
+    }
+  }
+  yield* computeShortestPath();
 
   const finalPath = extractPath();
 
