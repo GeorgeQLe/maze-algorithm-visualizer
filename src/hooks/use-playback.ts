@@ -8,7 +8,7 @@ export function usePlayback(store: StoreApi<PanelStore> | null) {
   const accumulatorRef = useRef<number>(0);
 
   const tick = useCallback(
-    (timestamp: number) => {
+    function tick(timestamp: number) {
       if (!store) return;
       const state = store.getState();
       if (state.status !== 'running') return;

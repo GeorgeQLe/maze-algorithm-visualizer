@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { StoreApi } from 'zustand';
 import type { PanelStore } from './stores/panel-store.ts';
 import { createPanelStore } from './stores/panel-store.ts';
 import { useMazeStore } from './stores/maze-store.ts';
 import { useComparisonStore } from './stores/comparison-store.ts';
-import { getAlgorithm } from './algorithms/index.ts';
+import { getAlgorithm, getAlgorithmIds } from './algorithms/index.ts';
 import { useAlgorithmRunner } from './hooks/use-algorithm-runner.ts';
 import { useVisualizerController } from './hooks/use-visualizer-controller.ts';
 import { Header } from './components/layout/Header.tsx';
@@ -29,26 +29,26 @@ function App() {
   const setSelectedAlgorithms = useComparisonStore((s) => s.setSelectedAlgorithms);
 
   const { run } = useAlgorithmRunner();
-  const panelStoresRef = useRef<Map<string, StoreApi<PanelStore>>>(new Map());
-
+  const [storesById] = useState(() => new Map(
+    getAlgorithmIds().map((id) => [id, createPanelStore(id)] as const),
+  ));
   const panelStores = useMemo(() => {
     const stores: StoreApi<PanelStore>[] = [];
     for (const id of selectedAlgorithms) {
-      let store = panelStoresRef.current.get(id);
-      if (!store) {
-        store = createPanelStore(id);
-        panelStoresRef.current.set(id, store);
-      }
-      stores.push(store);
-    }
-    for (const [id, store] of panelStoresRef.current) {
-      if (!selectedAlgorithms.includes(id)) {
-        store.getState().reset();
-        panelStoresRef.current.delete(id);
-      }
+      const store = storesById.get(id);
+      if (store) stores.push(store);
     }
     return stores;
-  }, [selectedAlgorithms]);
+  }, [selectedAlgorithms, storesById]);
+
+  // Release steps for removed panels only after React commits the selection.
+  useEffect(() => {
+    for (const [id, store] of storesById) {
+      if (!selectedAlgorithms.includes(id)) {
+        store.setState(store.getInitialState(), true);
+      }
+    }
+  }, [selectedAlgorithms, storesById]);
 
   const controller = useVisualizerController(panelStores);
 
@@ -81,7 +81,7 @@ function App() {
       const newGrid = gen.generate(grid.rows, grid.cols);
       setGrid(newGrid);
       for (const store of panelStores) {
-        store.getState().reset();
+        store.setState(store.getInitialState(), true);
       }
     },
     [grid.rows, grid.cols, setGrid, panelStores],
@@ -101,7 +101,7 @@ function App() {
         }
       }
       for (const store of panelStores) {
-        store.getState().reset();
+        store.setState(store.getInitialState(), true);
       }
     },
     [setGrid, setSelectedAlgorithms, panelStores],

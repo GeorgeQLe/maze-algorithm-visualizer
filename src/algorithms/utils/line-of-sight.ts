@@ -8,8 +8,8 @@ export function lineOfSight(grid: GridState, a: Coord, b: Coord): boolean {
   let [r0, c0] = a;
   const [r1, c1] = b;
 
-  let dr = Math.abs(r1 - r0);
-  let dc = Math.abs(c1 - c0);
+  const dr = Math.abs(r1 - r0);
+  const dc = Math.abs(c1 - c0);
   const sr = r0 < r1 ? 1 : -1;
   const sc = c0 < c1 ? 1 : -1;
   let err = dr - dc;
