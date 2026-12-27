@@ -81,7 +81,7 @@ function App() {
       const newGrid = gen.generate(grid.rows, grid.cols);
       setGrid(newGrid);
       for (const store of panelStores) {
-        store.setState(store.getInitialState(), true);
+        store.getState().reset();
       }
     },
     [grid.rows, grid.cols, setGrid, panelStores],
@@ -101,7 +101,7 @@ function App() {
         }
       }
       for (const store of panelStores) {
-        store.setState(store.getInitialState(), true);
+        store.getState().reset();
       }
     },
     [setGrid, setSelectedAlgorithms, panelStores],
