@@ -1,73 +1,58 @@
-# React + TypeScript + Vite
+# Maze Algorithm Visualizer
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Draw a maze, run up to four pathfinding algorithms on it side by side, and
+watch how each one searches. Runs entirely in the browser.
 
-Currently, two official plugins are available:
+## Run it
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+Needs Node.js 22.18 or newer.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Open the address Vite prints, usually <http://localhost:5173>.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Use it
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+1. Pick a preset or a grid size (10x10 to 50x90), or generate a maze:
+   recursive backtracker, random walls, Prim's, Kruskal's or recursive division.
+2. Click and drag to draw or erase walls. Drag the start and end markers to move them.
+3. Select one to four algorithms and run them. A table compares the results.
+
+| Key | Action |
+| --- | --- |
+| Space | Play or pause |
+| Left / Right arrow | One step back / forward |
+| R | Reset playback |
+
+## Algorithms
+
+| Kind | Algorithms |
+| --- | --- |
+| Unweighted, shortest path | BFS, Bidirectional BFS, Wavefront, IDDFS, Jump Point Search (moves diagonally) |
+| Weighted, cheapest path | Dijkstra's, Bidirectional Dijkstra, Bellman-Ford, Floyd-Warshall, A*, IDA*, Fringe Search, SMA*, NBA*, D* Lite, LPA* |
+| No shortest-path guarantee | DFS, Greedy Best-First, Weighted A*, Beam Search, Swarm, Convergent Swarm, Theta*, Potential Field, RRT, Ant Colony |
+
+Each algorithm is a generator in `src/algorithms/` that yields one step at a
+time. To add one, export an `AlgorithmEntry` and register it in
+`src/algorithms/index.ts`.
+
+## Limits
+
+- A search runs to the end before playback starts, on the page's main thread.
+  IDDFS and IDA* can take a long time on large open grids.
+- Floyd-Warshall is skipped on grids with more than 200 open cells.
+- D* Lite and LPA* demonstrate replanning by blocking cells on their own path.
+- Drawing needs a mouse; touch is not supported yet.
+
+## Develop
+
+```bash
+npm test         # algorithm tests, Node's built-in test runner
+npm run lint
+npm run build    # type-check and build to dist/
 ```
+
+Planned work is listed in [tasks/todo.md](tasks/todo.md).
