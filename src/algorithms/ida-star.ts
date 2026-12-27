@@ -39,11 +39,14 @@ function* idaStar(
   let threshold = manhattan(start, end);
 
   while (true) {
+    // Cheapest g each cell was already searched with this iteration.
+    const searched = new Map<string, number>([[coordKey(start), 0]]);
     const result = yield* search(
       grid,
       path,
       pathSet,
       parentMap,
+      searched,
       0, // g = 0 at start
       threshold,
       end,
@@ -86,6 +89,7 @@ function* search(
   path: Coord[],
   pathSet: Set<string>,
   parentMap: Map<string, Coord>,
+  searched: Map<string, number>,
   g: number,
   threshold: number,
   end: Coord,
@@ -122,6 +126,10 @@ function* search(
     const edgeCost = grid.cells[neighbor[0]][neighbor[1]].weight;
     const neighborG = g + edgeCost;
 
+    // An earlier visit at no greater cost already failed under this threshold.
+    if ((searched.get(key) ?? Infinity) <= neighborG) continue;
+    searched.set(key, neighborG);
+
     // Yield frontier step for the neighbor being considered
     yield { type: 'frontier', coord: neighbor, parent: current, cost: neighborG + manhattan(neighbor, end) };
 
@@ -132,7 +140,7 @@ function* search(
     path.push(neighbor);
     pathSet.add(key);
 
-    const result = yield* search(grid, path, pathSet, parentMap, neighborG, threshold, end);
+    const result = yield* search(grid, path, pathSet, parentMap, searched, neighborG, threshold, end);
     nodesVisited += result.nodesVisited;
 
     if (result.status === FOUND) {
