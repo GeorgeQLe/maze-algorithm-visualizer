@@ -16,7 +16,7 @@ export function useVisualizerController(panelStores: StoreApi<PanelStore>[]) {
   }, [panelStores]);
 
   const tick = useCallback(
-    (timestamp: number) => {
+    function tick(timestamp: number) {
       if (lastTimeRef.current === 0) lastTimeRef.current = timestamp;
       const delta = timestamp - lastTimeRef.current;
       lastTimeRef.current = timestamp;
