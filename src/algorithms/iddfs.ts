@@ -18,8 +18,10 @@ function* iddfs(
     const path: Coord[] = [start];
     const pathSet = new Set<string>([coordKey(start)]);
     parentMap.clear();
+    // Deepest remaining budget each cell was already searched with this iteration.
+    const searched = new Map<string, number>([[coordKey(start), depthLimit]]);
 
-    const result = yield* dls(grid, path, pathSet, parentMap, depthLimit, end);
+    const result = yield* dls(grid, path, pathSet, parentMap, searched, depthLimit, end);
     nodesVisited += result.visited;
 
     if (result.found) {
@@ -49,6 +51,7 @@ function* dls(
   path: Coord[],
   pathSet: Set<string>,
   parentMap: Map<string, Coord>,
+  searched: Map<string, number>,
   limit: number,
   end: Coord,
 ): Generator<AlgorithmStep, DlsResult, void> {
@@ -70,6 +73,9 @@ function* dls(
   for (const neighbor of getNeighbors(grid, current)) {
     const key = coordKey(neighbor);
     if (pathSet.has(key)) continue;
+    // An earlier visit with at least this much budget already failed.
+    if ((searched.get(key) ?? -1) >= limit - 1) continue;
+    searched.set(key, limit - 1);
 
     parentMap.set(key, current);
     path.push(neighbor);
@@ -77,7 +83,7 @@ function* dls(
 
     yield { type: 'frontier', coord: neighbor, parent: current };
 
-    const result = yield* dls(grid, path, pathSet, parentMap, limit - 1, end);
+    const result = yield* dls(grid, path, pathSet, parentMap, searched, limit - 1, end);
     visited += result.visited;
 
     if (result.found) {
