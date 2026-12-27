@@ -16,6 +16,8 @@ import type { DKey } from './utils/d-star-heap.ts';
  * This implementation performs an initial search and then simulates a
  * small number of dynamic obstacle changes (walls appearing on the
  * discovered path) to demonstrate the incremental re-planning behavior.
+ * The walls are cleared again at the end, so the returned path is the
+ * shortest one on the grid the user drew.
  *
  * Key concepts:
  *   g(s)   — current best known cost from goal to s
@@ -181,10 +183,10 @@ function* dStarLite(
   // Pick up to 3 cells on the current path (excluding start/end) to
   // turn into walls, then replan each time.
   const maxObstacles = 3;
-  let obstaclesPlaced = 0;
+  const obstacles: Coord[] = [];
 
   if (currentPath && currentPath.length > 2) {
-    for (let i = 1; i < currentPath.length - 1 && obstaclesPlaced < maxObstacles; i++) {
+    for (let i = 1; i < currentPath.length - 1 && obstacles.length < maxObstacles; i++) {
       // Only block cells roughly in the first half of the path so
       // the replan has meaningful work to do.
       if (i > currentPath.length / 2) break;
@@ -198,7 +200,7 @@ function* dStarLite(
         type: 'wall',
         weight: 1,
       };
-      obstaclesPlaced++;
+      obstacles.push(obstacle);
 
       // km correction: accumulate heuristic between last and current sStart.
       km += manhattan(sLast, sStart);
@@ -226,6 +228,19 @@ function* dStarLite(
       if (!currentPath) break;
     }
   }
+
+  // The obstacles were only a demonstration, so clear them and repair the
+  // path once more. The result is then the shortest path on the real grid.
+  for (const [r, c] of obstacles) {
+    dynGrid.cells[r][c] = { ...grid.cells[r][c] };
+  }
+  for (const obstacle of obstacles) {
+    yield* updateVertex(obstacle);
+    for (const nbr of getNeighbors(dynGrid, obstacle)) {
+      yield* updateVertex(nbr);
+    }
+  }
+  yield* computeShortestPath();
 
   // ── yield final path ──────────────────────────────────────────────
   const finalPath = extractPath();
